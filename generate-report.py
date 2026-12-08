@@ -39,12 +39,35 @@ def extract_cells(row, col_indices):
     return [row[idx].value for idx in col_indices]
 
 
+def extract_entries_per_student(ws):
+    res = {}
+    for row in ws.iter_rows(min_row=2):
+        pers_id = row[COL.person_id].value
+        if pers_id == None:
+            return res
+        if pers_id not in res:
+            res[pers_id] = {
+                'first_name': row[COL.first_name].value,
+                'last_name': row[COL.last_name].value,
+                'entries': [],
+                'stats': {}
+            }
+        res[pers_id]['entries'].append(extract_cells(row, [
+            COL.first_name,
+            COL.last_name,
+            COL.lesson_from,
+            COL.lesson_to,
+            COL.presence_type,
+            COL.confirmation_status
+        ]))
+
+
 def main():
     ensure_directory(REPORT_DIR_PATH)
     wb, filename = read_unique_input_file_or_fail()
     ws = wb[INPUT_WORKSHEET_NAME]
-    bottom_row = find_bottom_row(ws)
-    print(extract_cells(ws[bottom_row], [COL.first_name, COL.last_name, COL.lesson_from, COL.lesson_to, COL.presence_type, COL.confirmation_status]))
+    entries_per_student = extract_entries_per_student(ws)
+    pass
 
 
 if __name__ == "__main__":

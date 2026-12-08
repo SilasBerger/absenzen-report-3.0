@@ -6,6 +6,7 @@ def to_col_num(col_str):
 
 
 class COL:
+    person_id = to_col_num('K')
     last_name = to_col_num('L')
     first_name = to_col_num('M')
     subject = to_col_num('X')

@@ -13,6 +13,6 @@ pip install -r requirements.txt
 4. Auswertung der Absenzen – Export
 
 ## Absenzen-Report generieren
-1. Heruntergeladenen Absenzen-Report in dieses Repo verschieben
+1. Heruntergeladenen Absenzen-Report im Downloads-Ordner belassen
 2. `generate-report.py` ausführen
-
+3. Den angezeigten Output-Ordner öffnen

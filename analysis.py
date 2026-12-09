@@ -60,7 +60,7 @@ def analyze(ws):
     for pers_id in entries_per_student:
         student_info = entries_per_student[pers_id]
         entries = student_info['entries']
-        student_info['stats']['absence_blocks'] = _group_consecutive_entries(entries)
+        student_info['stats']['abwesenheiten'] = _group_consecutive_entries(entries)
         verspaetungen, andere_vorfaelle = _collect_key_entries(entries)
         student_info['stats']['verspaetungen'] = verspaetungen
         student_info['stats']['andere_vorfaelle'] = andere_vorfaelle

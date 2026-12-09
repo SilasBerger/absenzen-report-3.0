@@ -78,7 +78,7 @@ def main():
     for pers_id in analysis_result:
         student = analysis_result[pers_id]
         stats = student['stats']
-        abwesenheiten = stats['absence_blocks']
+        abwesenheiten = stats['abwesenheiten']
         print(f"\n=== {student['first_name']} {student['last_name']} ===")
         print(f"{len(abwesenheiten)} Abwesenheiten:")
         for abwesenheit in abwesenheiten:

@@ -1,4 +1,4 @@
-from columns import COL
+from evento import EventoCol, PresenceType, AbsenceType
 from datetime_util import is_consecutive
 
 
@@ -9,27 +9,27 @@ def _extract_cells(row, col_indices):
 def _extract_entries_per_student(ws):
     res = {}
     for row in ws.iter_rows(min_row=2):
-        pers_id = row[COL.person_id].value
+        pers_id = row[EventoCol.person_id].value
         if pers_id == None:
             return res
         if pers_id not in res:
             res[pers_id] = {
-                'first_name': row[COL.first_name].value,
-                'last_name': row[COL.last_name].value,
+                'first_name': row[EventoCol.first_name].value,
+                'last_name': row[EventoCol.last_name].value,
                 'entries': [],
                 'stats': {}
             }
         lesson, presence_type, absence_type, fach, status = _extract_cells(row, [
-            COL.lesson_from,
-            COL.presence_type,
-            COL.absence_type,
-            COL.subject,
-            COL.confirmation_status
+            EventoCol.lesson_from,
+            EventoCol.presence_type,
+            EventoCol.absence_type,
+            EventoCol.subject,
+            EventoCol.confirmation_status
         ])
         res[pers_id]['entries'].append({'lektion': lesson, 'presence_type': presence_type, 'absence_type': absence_type, 'fach': fach, 'status': status})
 
 
-def _group_consecutive_entries(entries, presence_types = ['Absenz']):
+def _group_consecutive_entries(entries, presence_types = [PresenceType.absenz]):
     res = []
     current_group = []
     relevant_entries = [entry for entry in entries if entry['presence_type'] in presence_types]
@@ -47,8 +47,8 @@ def _collect_key_entries(entries):
     verspaetungen = []
     andere_vorfaelle = []
     for entry in entries:
-        if entry['presence_type'] == 'Vorfall':
-            if entry['absence_type'] == 'Verspätung':
+        if entry['presence_type'] == PresenceType.vorfall:
+            if entry['absence_type'] == AbsenceType.verspaetung:
                 verspaetungen.append(entry)
             else:
                 andere_vorfaelle.append(entry)

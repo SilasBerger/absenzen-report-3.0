@@ -1,6 +1,8 @@
 import os
 import glob
 import shutil
+import env_vars
+import evento
 from pathlib import Path
 from openpyxl import load_workbook
 from dotenv import load_dotenv
@@ -10,13 +12,6 @@ from datetime_util import swiss_date
 
 
 load_dotenv()
-
-
-SOURCE_PATH = 'SOURCE_PATH'
-EVENTO_REPORT_FILENAME_PREFIX = 'EVENTO_REPORT_FILENAME_PREFIX'
-EVENTO_REPORT_WORKSHEET_NAME = 'EVENTO_REPORT_WORKSHEET_NAME'
-OUTPUT_ROOT_PATH = 'OUTPUT_ROOT_PATH'
-DEV_MODE_FLAG = 'DEV'
 
 
 def quit_with_error(msg):
@@ -37,8 +32,8 @@ def ensure_directory(path):
 
 
 def get_evento_report_file_path_or_fail():
-    filename_prefix = os.getenv(EVENTO_REPORT_FILENAME_PREFIX)
-    source_path = Path(os.getenv(SOURCE_PATH))
+    filename_prefix = evento.REPORT_FILENAME_PREFIX
+    source_path = Path(os.getenv(env_vars.SOURCE_PATH))
     glob_pattern = str(source_path / f'{filename_prefix}*.xlsx')
     candidates = [[c_path, os.path.getctime(c_path)] for c_path in glob.glob(glob_pattern)]
     if len(candidates) == 0:
@@ -55,7 +50,7 @@ def create_output_directory(output_root_path):
 
 
 def move_evento_report(evt_report_path, output_dir):
-    is_dev_mode = os.getenv(DEV_MODE_FLAG, 'False').lower() in ['true', '1']
+    is_dev_mode = os.getenv(env_vars.DEV_MODE_FLAG, 'False').lower() in ['true', '1']
     tmp_copy_file_path = evt_report_path.parent / '_absenzen_report_generator_tmp.xlsx'
     if is_dev_mode:
         shutil.copy2(evt_report_path, tmp_copy_file_path)
@@ -70,10 +65,10 @@ def move_evento_report(evt_report_path, output_dir):
 
 def main():
     evento_report_file_path = get_evento_report_file_path_or_fail()
-    output_dir = create_output_directory(Path(os.getenv(OUTPUT_ROOT_PATH)))
+    output_dir = create_output_directory(Path(os.getenv(env_vars.OUTPUT_ROOT_PATH)))
     evento_report_file_path = move_evento_report(evento_report_file_path, output_dir)
     wb = load_workbook(evento_report_file_path, read_only=True)
-    ws = wb[os.getenv(EVENTO_REPORT_WORKSHEET_NAME)]
+    ws = wb[evento.REPORT_WORKSHEET_NAME]
     analysis_result = analyze(ws)
 
     for pers_id in analysis_result:

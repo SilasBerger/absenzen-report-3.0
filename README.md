@@ -1,4 +1,6 @@
 # Absenzen-Report 3.0
+Evento Absenzen Report Analyzer.
+
 ## Setup
 ```sh
 python3 -m venv venv

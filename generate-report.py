@@ -105,6 +105,33 @@ def create_summary_for_student(student_data):
     ]
 
 
+def create_individual_analysis_entries(student_data):
+    rows = []
+    stats = student_data['stats']
+    name = f"{student_data['first_name']} {student_data['last_name']}"
+
+    for abwesenheit in stats['abwesenheiten']['entschuldigt']:
+        start = abwesenheit[0]
+        end = abwesenheit[-1]
+        grund = '/'.join(set(l['absence_type'] for l in abwesenheit))
+        rows.append([name, 'entschuldigte Abwesenheit', f"{grund} vom {swiss_date(start['lektion'])} bis {swiss_date(end['lektion'])}"])
+
+    for absenz in stats['unentschuldigte_absenzen']:
+        rows.append([name, 'unentschuldigte Absenz', f"{swiss_date(absenz['lektion'])} ({absenz['fach']})"])
+
+    for abwesenheit in stats['abgelaufene_abwesenheiten']:
+        rows.append([name, 'abgelaufene Abwesenheit', f"{swiss_date(abwesenheit[0]['lektion'])} - {swiss_date(abwesenheit[-1]['lektion'])}"])
+
+    for verspaetung in stats['verspaetungen']:
+        rows.append([name, 'Verspätung', f"{swiss_date(verspaetung['lektion'])} ({verspaetung['fach']})"])
+
+    for vorfall in stats['andere_vorfaelle']:
+        rows.append([name, 'Vorfall', f"{swiss_date(vorfall['lektion'])}: {vorfall['absence_type']} ({vorfall['fach']})"])
+
+    return rows
+        
+
+
 def write_report(analysis_result, output_dir):
     wb = Workbook()
     wb.remove(wb.active)
@@ -114,56 +141,17 @@ def write_report(analysis_result, output_dir):
     summary_by_student = [create_summary_for_student(analysis_result[pers_id]) for pers_id in analysis_result]
     add_report_table(ws_summary, 'tblZusammenfassung', ['Name', 'Abwesenheiten e', 'Abwesenheiten ue', 'Lektionen ue', 'Abgelaufene Absenzen', 'Verspätungen', 'Sonstige Vorfälle'], summary_by_student)
 
-    # Create per-student sheet
-    # TODO: Implement.
+    # Create Einträge sheet
+    ws_summary = wb.create_sheet('Einträge')
+    individual_entries = []
+    for pers_id in analysis_result:
+        individual_entries.extend(create_individual_analysis_entries(analysis_result[pers_id]))
+    add_report_table(ws_summary, 'tblEintraege', ['Name', 'Typ', 'Wert'], individual_entries)
 
     report_file_path = output_dir / 'Absenzen-Report.xlsx'
     wb.save(report_file_path)
     log_success(f"Report saved to \033[92m\033[1m'{report_file_path}'\033[0m.")
 
-
-    """
-    for pers_id in analysis_result:
-        student = analysis_result[pers_id]
-        stats = student['stats']
-
-        entschuldigte_abwesenheiten = stats['abwesenheiten']['entschuldigt']
-        unentschuldigte_abwesenheiten = stats['abwesenheiten']['unentschuldigt']
-        unentschuldigte_absenzen = stats['unentschuldigte_absenzen']
-
-        print(f"\n=== {student['first_name']} {student['last_name']} ({len(entschuldigte_abwesenheiten) } entschuldigte + {len(unentschuldigte_abwesenheiten)} unentschuldigte Abwesenheiten / {len(unentschuldigte_absenzen)}L ue) ===")
-
-        print("Entschuldigte Abwesenheiten:")
-        for abwesenheit in entschuldigte_abwesenheiten:
-            start = abwesenheit[0]
-            end = abwesenheit[-1]
-            grund = '/'.join(set(l['absence_type'] for l in abwesenheit))
-            status = '/'.join(set(l['status'] for l in abwesenheit))
-            print(f"- {grund} vom {swiss_date(start['lektion'])} bis {swiss_date(end['lektion'])} ({status})")
-
-        if len(unentschuldigte_absenzen) > 0:
-            print('\nUnentschuldigte Absenzen:')
-            for absenz in unentschuldigte_absenzen:
-                print(f"- {swiss_date(absenz['lektion'])} ({absenz['fach']})")
-
-        abgelaufene = stats['abgelaufene_abwesenheiten']
-        if len(abgelaufene) > 0:
-            print('\nAbgelaufene Absenzen:')
-            for abwesenheit in abgelaufene:
-                print(f"- {swiss_date(abwesenheit[-1]['lektion'])} ({abwesenheit[-1]['fach']})")
-
-        verspaetungen = stats['verspaetungen']
-        if len(verspaetungen) > 0:
-            print('\nVerspätungen:')
-            for verspaetung in verspaetungen:
-                print(f"- {swiss_date(verspaetung['lektion'])} ({verspaetung['fach']})")
-
-        andere_vorfaelle = stats['andere_vorfaelle']
-        if len(andere_vorfaelle) > 0:
-            print('\nAndere Vorfälle:')
-            for vorfall in andere_vorfaelle:
-                print(f"- {swiss_date(vorfall['lektion'])}: {vorfall['absence_type']} ({vorfall['fach']})")
-    """
 
 
 def main():

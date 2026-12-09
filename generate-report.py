@@ -4,7 +4,9 @@ import shutil
 import env_vars
 import evento
 from pathlib import Path
-from openpyxl import load_workbook
+from openpyxl import load_workbook, Workbook
+from openpyxl.worksheet.table import Table, TableStyleInfo
+from openpyxl.utils import get_column_letter
 from dotenv import load_dotenv
 from datetime import datetime
 from analysis import analyze
@@ -63,14 +65,64 @@ def move_evento_report(evt_report_path, output_dir):
     return new_evt_report_path
 
 
-def main():
-    evento_report_file_path = get_evento_report_file_path_or_fail()
-    output_dir = create_output_directory(Path(os.getenv(env_vars.OUTPUT_ROOT_PATH)))
-    evento_report_file_path = move_evento_report(evento_report_file_path, output_dir)
-    wb = load_workbook(evento_report_file_path, read_only=True)
-    ws = wb[evento.REPORT_WORKSHEET_NAME]
-    analysis_result = analyze(ws)
+def add_report_table(ws, title, header, rows, start_row = 1, start_col = 1):
+    ws.cell(row=start_row, column=start_col)
 
+    # Add header
+    for c_idx, value in enumerate(header):
+        ws.cell(row =start_row, column=start_col + c_idx, value = value)
+
+    # Add data rows
+    for r_idx, row_values in enumerate(rows):
+        for c_idx, cell_value in enumerate(row_values):
+            ws.cell(row=start_row + r_idx + 1, column=start_col + c_idx, value=cell_value)
+
+    # Format as table
+    first_cell = f"{get_column_letter(start_col)}{start_row}"
+    last_cell = f"{get_column_letter(start_col + len(header) - 1)}{start_row + len(rows)}"
+    table = Table(displayName=title, ref=f"{first_cell}:{last_cell}")
+    table.tableStyleInfo = TableStyleInfo(name='TableStyleMedium5', showColumnStripes=True)
+    ws.add_table(table)
+
+    # Auto-width
+    for c_idx, value in enumerate(header):
+        col = get_column_letter(start_col + c_idx)
+        longest = max(len(str(v)) for v in [value] + [row[c_idx] for row in rows])
+        ws.column_dimensions[col].width = longest + 4
+
+
+def create_summary_for_student(student_data):
+    stats = student_data['stats']
+
+    return [
+        f"{student_data['first_name']} {student_data['last_name']}",
+        len(stats['abwesenheiten']['entschuldigt']),
+        len(stats['abwesenheiten']['unentschuldigt']),
+        len(stats['unentschuldigte_absenzen']),
+        len(stats['abgelaufene_abwesenheiten']),
+        len(stats['verspaetungen']),
+        len(stats['andere_vorfaelle']),
+    ]
+
+
+def write_report(analysis_result, output_dir):
+    wb = Workbook()
+    wb.remove(wb.active)
+
+    # Create Zusammmenfassung sheet
+    ws_summary = wb.create_sheet('Zusammenfassung')
+    summary_by_student = [create_summary_for_student(analysis_result[pers_id]) for pers_id in analysis_result]
+    add_report_table(ws_summary, 'tblZusammenfassung', ['Name', 'Abwesenheiten e', 'Abwesenheiten ue', 'Lektionen ue', 'Abgelaufene Absenzen', 'Verspätungen', 'Sonstige Vorfälle'], summary_by_student)
+
+    # Create per-student sheet
+    # TODO: Implement.
+
+    report_file_path = output_dir / 'Absenzen-Report.xlsx'
+    wb.save(report_file_path)
+    log_success(f"Report saved to \033[92m\033[1m'{report_file_path}'\033[0m.")
+
+
+    """
     for pers_id in analysis_result:
         student = analysis_result[pers_id]
         stats = student['stats']
@@ -111,6 +163,17 @@ def main():
             print('\nAndere Vorfälle:')
             for vorfall in andere_vorfaelle:
                 print(f"- {swiss_date(vorfall['lektion'])}: {vorfall['absence_type']} ({vorfall['fach']})")
+    """
+
+
+def main():
+    evento_report_file_path = get_evento_report_file_path_or_fail()
+    output_dir = create_output_directory(Path(os.getenv(env_vars.OUTPUT_ROOT_PATH)))
+    evento_report_file_path = move_evento_report(evento_report_file_path, output_dir)
+    wb = load_workbook(evento_report_file_path, read_only=True)
+    ws = wb[evento.REPORT_WORKSHEET_NAME]
+    analysis_result = analyze(ws)
+    write_report(analysis_result, output_dir)
 
 
 if __name__ == "__main__":

@@ -27,6 +27,12 @@ class PresenceType:
     vorfall = 'Vorfall'
 
 
+class ConfirmationStatus:
+    zu_bestaetigen = 'zu bestätigen'
+    entschuldigt = 'entschuldigt'
+    unentschuldigt = 'unentschuldigt'
+
+
 # TODO: May be incomplete
 class AbsenceType:
     krankheit = 'Krankheit'

@@ -1,5 +1,8 @@
-from evento import EventoCol, PresenceType, AbsenceType
-from datetime_util import is_consecutive
+import os
+import env_vars
+from datetime import datetime
+from evento import EventoCol, PresenceType, AbsenceType, ConfirmationStatus
+from datetime_util import is_consecutive, days_between
 
 
 def _extract_cells(row, col_indices):
@@ -43,16 +46,31 @@ def _group_consecutive_entries(entries, presence_types = [PresenceType.absenz]):
     return res
 
 
-def _collect_key_entries(entries):
+def _collect_overdue_abwesenheiten(abwesenheiten):
+    allowed_period = int(os.getenv(env_vars.EXCUSE_PERIOD_DAYS))
+    overdue = []
+    for abwesenheit in abwesenheiten:
+        end_date = abwesenheit[-1]['lektion']
+        has_open_status = len([absenz for absenz in abwesenheit if absenz['status'] == ConfirmationStatus.zu_bestaetigen]) > 0
+        days_since_end_date = days_between(end_date, datetime.now())
+        if has_open_status and days_since_end_date > allowed_period:
+            overdue.append(abwesenheit)
+    return overdue
+
+
+def _collect_other_noteworthy_entries(entries):
     verspaetungen = []
     andere_vorfaelle = []
+    unentschuldigte_absenzen = []
     for entry in entries:
         if entry['presence_type'] == PresenceType.vorfall:
             if entry['absence_type'] == AbsenceType.verspaetung:
                 verspaetungen.append(entry)
             else:
                 andere_vorfaelle.append(entry)
-    return verspaetungen, andere_vorfaelle
+        if entry['presence_type'] == PresenceType.absenz and entry['status'] == ConfirmationStatus.unentschuldigt:
+            unentschuldigte_absenzen.append(entry)
+    return verspaetungen, andere_vorfaelle, unentschuldigte_absenzen
 
 
 def analyze(ws):
@@ -60,10 +78,16 @@ def analyze(ws):
     for pers_id in entries_per_student:
         student_info = entries_per_student[pers_id]
         entries = student_info['entries']
-        student_info['stats']['abwesenheiten'] = _group_consecutive_entries(entries)
-        verspaetungen, andere_vorfaelle = _collect_key_entries(entries)
-        student_info['stats']['verspaetungen'] = verspaetungen
-        student_info['stats']['andere_vorfaelle'] = andere_vorfaelle
+        stats = student_info['stats']
+
+        abwesenheiten = _group_consecutive_entries(entries)
+        stats['abwesenheiten'] = abwesenheiten
+        stats['abgelaufene_abwesenheiten'] = _collect_overdue_abwesenheiten(abwesenheiten)
+
+        verspaetungen, andere_vorfaelle, unentschuldigte = _collect_other_noteworthy_entries(entries)
+        stats['verspaetungen'] = verspaetungen
+        stats['andere_vorfaelle'] = andere_vorfaelle
+        stats['unentschuldigte_absenzen'] = unentschuldigte
 
 
     return entries_per_student

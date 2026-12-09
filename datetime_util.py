@@ -8,7 +8,7 @@ class _Weekdays:
     SUN = 6
 
 
-def _days_between(dt_a, dt_b):
+def days_between(dt_a, dt_b):
     if dt_a is None or dt_b is None:
         return None
     if dt_a > dt_b:
@@ -19,7 +19,7 @@ def _days_between(dt_a, dt_b):
 
 
 def is_consecutive(dt_a, dt_b, bridge_weekend = True):
-    delta_days = _days_between(dt_a, dt_b)
+    delta_days = days_between(dt_a, dt_b)
     if delta_days is None:
         return False
     if delta_days <= 1:

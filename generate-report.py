@@ -74,15 +74,30 @@ def main():
     for pers_id in analysis_result:
         student = analysis_result[pers_id]
         stats = student['stats']
+
         abwesenheiten = stats['abwesenheiten']
-        print(f"\n=== {student['first_name']} {student['last_name']} ===")
-        print(f"{len(abwesenheiten)} Abwesenheiten:")
+        unentschuldigte = stats['unentschuldigte_absenzen']
+
+        print(f"\n=== {student['first_name']} {student['last_name']} ({len(abwesenheiten) } Abwesenheiten / {len(unentschuldigte)} ue) ===")
+
+        print("Abwesenheiten:")
         for abwesenheit in abwesenheiten:
             start = abwesenheit[0]
             end = abwesenheit[-1]
             grund = '/'.join(set(l['absence_type'] for l in abwesenheit))
             status = '/'.join(set(l['status'] for l in abwesenheit))
             print(f"- {grund} vom {swiss_date(start['lektion'])} bis {swiss_date(end['lektion'])} ({status})")
+
+        if len(unentschuldigte) > 0:
+            print('\nUnentschuldigte Absenzen:')
+            for absenz in unentschuldigte:
+                print(f"- {swiss_date(absenz['lektion'])} ({absenz['fach']})")
+
+        abgelaufene = stats['abgelaufene_abwesenheiten']
+        if len(abgelaufene) > 0:
+            print('\nAbgelaufene Absenzen:')
+            for abwesenheit in abgelaufene:
+                print(f"- {swiss_date(abwesenheit[-1]['lektion'])} ({abwesenheit[-1]['fach']})")
 
         verspaetungen = stats['verspaetungen']
         if len(verspaetungen) > 0:

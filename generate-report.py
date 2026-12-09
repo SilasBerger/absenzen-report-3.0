@@ -6,6 +6,7 @@ from openpyxl import load_workbook
 from dotenv import load_dotenv
 from datetime import datetime
 from analysis import analyze
+from datetime_util import swiss_date
 
 
 load_dotenv()
@@ -86,19 +87,19 @@ def main():
             end = abwesenheit[-1]
             grund = '/'.join(set(l['absence_type'] for l in abwesenheit))
             status = '/'.join(set(l['status'] for l in abwesenheit))
-            print(f"- {grund} vom {start['lesson'].strftime('%d.%m.%Y')} bis {end['lesson'].strftime('%d.%m.%Y')} ({status})")
+            print(f"- {grund} vom {swiss_date(start['lektion'])} bis {swiss_date(end['lektion'])} ({status})")
 
         verspaetungen = stats['verspaetungen']
         if len(verspaetungen) > 0:
             print('\nVerspätungen:')
             for verspaetung in verspaetungen:
-                print(f"- {verspaetung['lesson'].strftime('%d.%m.%Y')} ({verspaetung['fach']})")
+                print(f"- {swiss_date(verspaetung['lektion'])} ({verspaetung['fach']})")
 
         andere_vorfaelle = stats['andere_vorfaelle']
         if len(andere_vorfaelle) > 0:
             print('\nAndere Vorfälle:')
             for vorfall in andere_vorfaelle:
-                print(f"- {vorfall['lesson'].strftime('%d.%m.%Y')}: {vorfall['absence_type']} ({vorfall['fach']})")
+                print(f"- {swiss_date(vorfall['lektion'])}: {vorfall['absence_type']} ({vorfall['fach']})")
 
 
 if __name__ == "__main__":

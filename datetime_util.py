@@ -27,3 +27,7 @@ def is_consecutive(dt_a, dt_b, bridge_weekend = True):
     if bridge_weekend and dt_a.weekday() == _Weekdays.FRI and dt_b.weekday() == _Weekdays.MON and delta_days == 3:
         return True
     return False
+
+
+def swiss_date(dt):
+    return dt.strftime('%d.%m.%Y')

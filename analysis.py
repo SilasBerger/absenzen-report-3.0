@@ -26,7 +26,7 @@ def _extract_entries_per_student(ws):
             COL.subject,
             COL.confirmation_status
         ])
-        res[pers_id]['entries'].append({'lesson': lesson, 'presence_type': presence_type, 'absence_type': absence_type, 'fach': fach, 'status': status})
+        res[pers_id]['entries'].append({'lektion': lesson, 'presence_type': presence_type, 'absence_type': absence_type, 'fach': fach, 'status': status})
 
 
 def _group_consecutive_entries(entries, presence_types = ['Absenz']):
@@ -36,7 +36,7 @@ def _group_consecutive_entries(entries, presence_types = ['Absenz']):
     for i in range(len(relevant_entries)):
         entry = relevant_entries[i]
         previous_entry = relevant_entries[i - 1] if i > 0 else None
-        if not is_consecutive(previous_entry['lesson'] if previous_entry is not None else None, entry['lesson'], bridge_weekend=True):  # (None, datetime()) is not consecutive
+        if not is_consecutive(previous_entry['lektion'] if previous_entry is not None else None, entry['lektion'], bridge_weekend=True):  # (None, datetime()) is not consecutive
             current_group = []
             res.append(current_group)
         current_group.append(entry)

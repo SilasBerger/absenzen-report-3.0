@@ -32,10 +32,10 @@ def _extract_entries_per_student(ws):
         res[pers_id]['entries'].append({'lektion': lesson, 'presence_type': presence_type, 'absence_type': absence_type, 'fach': fach, 'status': status})
 
 
-def _group_consecutive_entries(entries, presence_types = [PresenceType.absenz]):
+def _group_consecutive_entries(entries, filter):
     res = []
     current_group = []
-    relevant_entries = [entry for entry in entries if entry['presence_type'] in presence_types]
+    relevant_entries = [entry for entry in entries if filter(entry)]
     for i in range(len(relevant_entries)):
         entry = relevant_entries[i]
         previous_entry = relevant_entries[i - 1] if i > 0 else None
@@ -80,8 +80,13 @@ def analyze(ws):
         entries = student_info['entries']
         stats = student_info['stats']
 
-        abwesenheiten = _group_consecutive_entries(entries)
-        stats['abwesenheiten'] = abwesenheiten
+        abwesenheiten = _group_consecutive_entries(entries, lambda entry: entry['presence_type'] == PresenceType.absenz)
+        entschuldigte_abwesenheiten = [abwesenheit for abwesenheit in abwesenheiten if len([absenz for absenz in abwesenheit if absenz['status'] == ConfirmationStatus.unentschuldigt]) == 0]
+        unentschuldigte_abwesenheiten = [abwesenheit for abwesenheit in abwesenheiten if len([absenz for absenz in abwesenheit if absenz['status'] == ConfirmationStatus.unentschuldigt]) > 0]
+        stats['abwesenheiten'] = {
+            'entschuldigt': entschuldigte_abwesenheiten,
+            'unentschuldigt': unentschuldigte_abwesenheiten
+        }
         stats['abgelaufene_abwesenheiten'] = _collect_overdue_abwesenheiten(abwesenheiten)
 
         verspaetungen, andere_vorfaelle, unentschuldigte = _collect_other_noteworthy_entries(entries)

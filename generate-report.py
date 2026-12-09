@@ -75,22 +75,23 @@ def main():
         student = analysis_result[pers_id]
         stats = student['stats']
 
-        abwesenheiten = stats['abwesenheiten']
-        unentschuldigte = stats['unentschuldigte_absenzen']
+        entschuldigte_abwesenheiten = stats['abwesenheiten']['entschuldigt']
+        unentschuldigte_abwesenheiten = stats['abwesenheiten']['unentschuldigt']
+        unentschuldigte_absenzen = stats['unentschuldigte_absenzen']
 
-        print(f"\n=== {student['first_name']} {student['last_name']} ({len(abwesenheiten) } Abwesenheiten / {len(unentschuldigte)} ue) ===")
+        print(f"\n=== {student['first_name']} {student['last_name']} ({len(entschuldigte_abwesenheiten) } entschuldigte + {len(unentschuldigte_abwesenheiten)} unentschuldigte Abwesenheiten / {len(unentschuldigte_absenzen)}L ue) ===")
 
-        print("Abwesenheiten:")
-        for abwesenheit in abwesenheiten:
+        print("Entschuldigte Abwesenheiten:")
+        for abwesenheit in entschuldigte_abwesenheiten:
             start = abwesenheit[0]
             end = abwesenheit[-1]
             grund = '/'.join(set(l['absence_type'] for l in abwesenheit))
             status = '/'.join(set(l['status'] for l in abwesenheit))
             print(f"- {grund} vom {swiss_date(start['lektion'])} bis {swiss_date(end['lektion'])} ({status})")
 
-        if len(unentschuldigte) > 0:
+        if len(unentschuldigte_absenzen) > 0:
             print('\nUnentschuldigte Absenzen:')
-            for absenz in unentschuldigte:
+            for absenz in unentschuldigte_absenzen:
                 print(f"- {swiss_date(absenz['lektion'])} ({absenz['fach']})")
 
         abgelaufene = stats['abgelaufene_abwesenheiten']

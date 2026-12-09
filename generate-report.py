@@ -3,9 +3,9 @@ import glob
 import shutil
 from pathlib import Path
 from openpyxl import load_workbook
-from columns import COL
 from dotenv import load_dotenv
 from datetime import datetime
+from analysis import analyze
 
 
 load_dotenv()
@@ -67,45 +67,38 @@ def move_evento_report(evt_report_path, output_dir):
     return new_evt_report_path
 
 
-def find_bottom_row(ws):
-    for idx, row  in enumerate(ws.iter_rows()):
-        if row[COL.last_name].value is None:
-            return idx  # the previous one was the last one but idx is 0-based but row is 1-based, so we don't return idx - 1
-
-
-def extract_cells(row, col_indices):
-    return [row[idx].value for idx in col_indices]
-
-
-def extract_entries_per_student(ws):
-    res = {}
-    for row in ws.iter_rows(min_row=2):
-        pers_id = row[COL.person_id].value
-        if pers_id == None:
-            return res
-        if pers_id not in res:
-            res[pers_id] = {
-                'first_name': row[COL.first_name].value,
-                'last_name': row[COL.last_name].value,
-                'entries': [],
-                'stats': {}
-            }
-        lesson, presence_type, status = extract_cells(row, [
-            COL.lesson_from,
-            COL.presence_type,
-            COL.confirmation_status
-        ])
-        res[pers_id]['entries'].append({lesson, presence_type, status})
-
-
 def main():
     evento_report_file_path = get_evento_report_file_path_or_fail()
     output_dir = create_output_directory(Path(os.getenv(OUTPUT_ROOT_PATH)))
     evento_report_file_path = move_evento_report(evento_report_file_path, output_dir)
     wb = load_workbook(evento_report_file_path, read_only=True)
     ws = wb[os.getenv(EVENTO_REPORT_WORKSHEET_NAME)]
-    entries_per_student = extract_entries_per_student(ws)
-    print(entries_per_student)
+    analysis_result = analyze(ws)
+
+    for pers_id in analysis_result:
+        student = analysis_result[pers_id]
+        stats = student['stats']
+        abwesenheiten = stats['absence_blocks']
+        print(f"\n=== {student['first_name']} {student['last_name']} ===")
+        print(f"{len(abwesenheiten)} Abwesenheiten:")
+        for abwesenheit in abwesenheiten:
+            start = abwesenheit[0]
+            end = abwesenheit[-1]
+            grund = '/'.join(set(l['absence_type'] for l in abwesenheit))
+            status = '/'.join(set(l['status'] for l in abwesenheit))
+            print(f"- {grund} vom {start['lesson'].strftime('%d.%m.%Y')} bis {end['lesson'].strftime('%d.%m.%Y')} ({status})")
+
+        verspaetungen = stats['verspaetungen']
+        if len(verspaetungen) > 0:
+            print('\nVerspätungen:')
+            for verspaetung in verspaetungen:
+                print(f"- {verspaetung['lesson'].strftime('%d.%m.%Y')} ({verspaetung['fach']})")
+
+        andere_vorfaelle = stats['andere_vorfaelle']
+        if len(andere_vorfaelle) > 0:
+            print('\nAndere Vorfälle:')
+            for vorfall in andere_vorfaelle:
+                print(f"- {vorfall['lesson'].strftime('%d.%m.%Y')}: {vorfall['absence_type']} ({vorfall['fach']})")
 
 
 if __name__ == "__main__":
